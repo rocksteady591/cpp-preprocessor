@@ -14,12 +14,12 @@ path operator""_p(const char* data, std::size_t sz) {
     return path(data, data + sz);
 }
 
+void PrintError(const string& included_file_name, const path& in_file, int line_number) {
+    cout << "unknown include file " << included_file_name << " at file " << in_file.string() << " at line " << line_number << "\n";
+}
 
 bool InternalPreprocess(const path& in_file, const vector<path>& include_directories, ostream& out_stream) {
     ifstream in(in_file);
-    if (!in.is_open()) {
-        return false; 
-    }
 
     string line;
     int line_number = 0;
@@ -66,7 +66,7 @@ bool InternalPreprocess(const path& in_file, const vector<path>& include_directo
                 line_buffer << included_content.str();
             }
             else {
-                cout << "unknown include file " << included_file_name << " at file " << in_file.string() << " at line " << line_number << "\n";
+                PrintError(included_file_name, in_file, line_number);
                 return false;
             }
         }
@@ -92,7 +92,7 @@ bool InternalPreprocess(const path& in_file, const vector<path>& include_directo
                 line_buffer << included_content.str();
             }
             else {
-                cout << "unknown include file " << included_file_name << " at file " << in_file.string() << " at line " << line_number << "\n";
+                PrintError(included_file_name, in_file, line_number);
                 return false;
             }
         }
@@ -117,7 +117,10 @@ bool Preprocess(const path& in_file, const path& out_file, const vector<path>& i
         return false;
     }
     in.close();
-
+    ofstream out(out_file, ios::out);
+    if (!out.is_open()) {
+        return false;
+    }
     ostringstream output_buffer;
 
     if (!InternalPreprocess(in_file, include_directories, output_buffer)) {
@@ -128,10 +131,7 @@ bool Preprocess(const path& in_file, const path& out_file, const vector<path>& i
         return false;
     }
 
-    ofstream out(out_file, ios::out);
-    if (out.is_open()) {
-        out << output_buffer.str();
-    }
+    out << output_buffer.str();
     return true;
 }
 
